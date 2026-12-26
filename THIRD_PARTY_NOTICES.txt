@@ -1,0 +1,57 @@
+﻿第三方许可
+==========
+下面四个文件（swmcp\90_plugins\85_sketch_tools.py、86_part_features.py、87_drawing_tools.py、88_assembly_doc_tools.py）
+参考了开源项目 solidworks-mcp-python 2.2.0 的接口调用顺序和参数取值，代码按本项目结构重写。
+该项目使用 MIT 许可，允许商用和修改，条件是保留下面这份许可文字。请不要删除本文件。
+
+--------------------------------------------------------------------------------
+MIT License
+
+Copyright (c) 2025 ESPO Corporation
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
+================================================================================
+下面这些文件（swmcp\90_plugins\90_assembly_mates.py、91_extrude_cut_ends.py、92_inspect_compare.py、93_import_export_package.py）
+在规划功能时参考了开源项目 SolidworksMCP v6.6.0 的功能清单和接口名称，没有复制它的代码。
+该项目使用 MIT 许可，许可文字如下。
+
+--------------------------------------------------------------------------------
+MIT License
+
+Copyright (c) 2026 Samsaam Ali Baig
+Copyright (c) 2026 Arda Yeşil
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.

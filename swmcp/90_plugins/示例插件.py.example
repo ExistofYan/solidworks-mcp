@@ -1,0 +1,42 @@
+# -*- coding: utf-8 -*-
+# pyright: reportUndefinedVariable=false, reportAttributeAccessIssue=false
+# ruff: noqa: F821
+# 示例插件：把文件扩展名从 .py.example 改成 .py 就会自动加载；改回来（或文件名前加 _）就停用。
+# 这里能直接使用整个程序里的函数和常量（共用命名空间），比如 _job、SESSION、iter_features、PLUGIN_REPORT。
+
+# 1) 新增标准件模板：create_standard_part(kind="spacer", params={...}) 或配方里 {"op":"template","name":"spacer",...}
+@template("spacer")
+def _spacer(p, s):
+    od, idd, h = float(p["outer_diameter"]), float(p["inner_diameter"]), float(p["height"])
+    if not 0 < idd < od:
+        raise ValueError("spacer：内径必须大于 0 且小于外径")
+    return [{"op": "sketch", "id": s("sk"), "on": "Top", "entities": [
+                {"type": "circle", "center": [0, 0], "diameter": od},
+                {"type": "circle", "center": [0, 0], "diameter": idd}]},
+            {"op": "extrude", "id": s("body"), "sketch": s("sk"), "depth": h}]
+
+
+# 2) 新增配方操作 {"op": "mark", "text": "..."}：check 在不碰 SolidWorks 的校验阶段运行，出错就抛 ValueError
+def _check_mark(op, sketches, planes, ids):
+    if not isinstance(op.get("text"), str) or not op["text"].strip():
+        raise ValueError("mark.text 必须是非空文字")
+
+
+@builder_op("mark", check=_check_mark)
+def _op_mark(self, op):
+    self.log(f"标记：{op['text']}")
+
+
+# 3) 给会话加方法（在 COM 工作线程里执行，可以调用 SolidWorks）
+@session_method
+def count_features(self):
+    model, _ctx, _t = self.active_doc()
+    return sum(1 for _ in iter_features(model))
+
+
+# 4) 新增 MCP 工具（客户端 AI 直接可见；文档字符串就是给 AI 看的说明）
+@mcp_tool
+async def feature_count() -> dict:
+    """示例插件工具：统计当前打开文档的特征数量。"""
+    res = await _job("feature_count", lambda: SESSION.count_features())
+    return res if isinstance(res, dict) else {"success": True, "count": res}

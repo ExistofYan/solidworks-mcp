@@ -1,0 +1,466 @@
+SolidWorks MCP 功能树
+对应版本：V3.15.0（63 个 MCP 工具，43 种配方步骤，35 个零件模板）
+日期：2026-12-25    V3.8 完成 P0 和 P1，V3.9 完成 P2，V3.10 修孔位，V3.11 让 AI 做得更快，V3.12 加文件夹和筛选，V3.13 改现有零件，V3.14 加减速机类型
+
+阅读说明
+  [有]    代码已写好
+  [已修]  V3.8 修正的老问题（P0）
+  [新增]  V3.8 新加的功能（P1）
+  [V3.9]  V3.9 新加的功能（P2），工具没有增加
+  [V3.10] V3.10 新加的功能（孔位检查、提速），工具没有增加
+  [V3.11] V3.11 新加的写法（AI 写得更短），工具没有增加，模型质量不变
+  [V3.12] V3.12 新加的功能（指定文件夹、筛选文件），多了 1 个工具 folder_tools
+  [V3.13] V3.13 新加的功能（看懂和修改工程师画的零件），多了 1 个工具 modify_part
+  [V3.14] V3.14 新加的功能（帽形、组件、扁平谐波和 MRV 整机，以及 Qwen 反馈的问题），工具没有增加
+  [V3.15] V3.15 新加的功能（没给的数先问工程师，几块实体合成一整块），工具没有增加
+  [要重新打包]  代码没问题，要用 build_exe.bat 重新生成一次 exe 才能用全
+  [计划]  现在没有，P3 = 有需要再做
+  所有功能都没有在真实 SolidWorks 2024 中核实的记录。只做过离线检查：
+  接口名称和参数个数对照 2024 类型库，部分几何用离线几何内核算过。
+
+
+第一部分  现有功能与后续计划
+
+SolidWorks MCP
+├─ 1. 连接与运行
+│  ├─ [有] open_solidworks       启动或连接 SolidWorks
+│  ├─ [有] restart_solidworks    重启（未保存内容会丢失，需先确认）
+│  ├─ [有] server_status         查看服务和 SolidWorks 状态
+│  │  ├─ [新增] 详细状态：弹窗、冻结栏、能力清单、是否已核实
+│  │  ├─ [V3.10] AI 用时和 SolidWorks 用时分开统计
+│  │  └─ [V3.14] verify 让 AI 直接在这台电脑上跑功能验证
+│  ├─ [有] job_status            查看后台任务进度
+│  │  └─ [V3.9] 不填名称时列出全部任务
+│  ├─ [已修] 弹窗守护            改用系统自带接口，现在的 exe 就能用；server_status 会列出正在等待的弹窗
+│  ├─ [有] 局域网服务            HTTP 传输、口令、IP 白名单（V3.8 到 V3.15 没有改动）
+│  └─ [新增] 环境恢复         清选择、关草图、检查冻结栏，不重启软件
+├─ 2. 文件管理
+│  ├─ [有] new_part              新建零件
+│  ├─ [有] open_document         打开文件，或切换到已打开的文件
+│  │  └─ [新增] 导入 STEP/IGES/Parasolid、只读打开、指定配置打开
+│  ├─ [有] list_documents        列出已打开的文件
+│  ├─ [有] save_part / save_document    保存零件 / 保存任意文件（覆盖原文件前先备份）
+│  ├─ [已修] close_document      关闭文件（有未保存修改时先拒绝，说明保存还是放弃才关）
+│  ├─ [V3.12] folder_tools       存放文件夹
+│  │  ├─ [V3.12] set 指定存到哪个文件夹，可记住    create 新建文件夹和子文件夹
+│  │  ├─ [V3.12] list 看文件夹里有什么    info 现在存到哪里、剩余空间
+│  │  ├─ [V3.14] copy 把图片、报告复制到指定文件夹
+│  │  └─ [V3.12] 各工具可直接写完整路径，没有就新建；覆盖别处的文件前先备份
+│  ├─ [有] find_files            按名称查找文件
+│  │  ├─ [新增] 查文件引用了谁、被谁引用
+│  │  └─ [V3.12] 按名称、类型、修改时间、大小筛选，可排序、限制数量
+│  ├─ [有] export_part           导出 STEP、STL 等格式
+│  │  └─ [新增] 选择 STEP 版本、STL 精度、指定配置，增加 3MF 和 SAT
+│  ├─ [已修] batch_process       批量导出、批量出 PDF、批量写属性（同名文件自动加文件夹名区分）
+│  │  └─ [新增] 制造资料包：STEP、展开图、PDF、BOM、清单放一个文件夹
+│  └─ [有] document_tools        文档工具
+│     ├─ [有] info 文件信息    features 特征列表    diagnose 重建并诊断
+│     ├─ [有] rename 改名    save_body 实体另存    units 显示单位
+│     ├─ [有] materials 材料清单    save_template 存模板    pack 打包
+│     ├─ [新增] activate 切换未保存的文件    recover 环境恢复
+│     └─ [V3.9] body 实体显示/隐藏/改名    rollback 退回控制棒
+├─ 3. 参数化建模
+│  ├─ [有] build_part            用一份配方建完整零件
+│  │  ├─ [V3.10] 只发改动（patch），不用重发整份配方
+│  │  ├─ [V3.10] 返回内容精简；失败留下的空文件自动关闭
+│  │  ├─ [V3.11] 草图直接写在拉伸、切除、旋转里；一组同样的圆写一次
+│  │  ├─ [V3.11] 多个零件一次提交（parts），自动保存，一个失败不影响其他
+│  │  ├─ [V3.11] 只发改动时可以指明零件（part）
+│  │  └─ [V3.12] 配方里写 folder，直接存到指定文件夹
+│  ├─ [有] apply_operations      在现有零件上追加步骤
+│  │  └─ [新增] 中途失败时自动退回到修改前
+│  ├─ [V3.13] modify_part        改现有零件（工程师自己画的也行）
+│  │  ├─ [V3.13] 只看不改：每个特征的设置、尺寸，每个孔的位置和大小
+│  │  ├─ [V3.13] 原件不动，自动存副本；改不成就删掉副本
+│  │  ├─ [V3.13] 列出改了什么，提醒还在用原件的装配体和工程图
+│  │  ├─ [V3.13] edit_feature 改特征设置
+│  │  │         盲孔改贯穿、深度、拔模、圆角增减边、M6 改 M8、阵列个数
+│  │  └─ [V3.13] edit_hole 挪孔、改孔径，标了尺寸的也能挪
+│  ├─ [有] create_standard_part  用模板建零件（模板见第 4 节）
+│  ├─ [有] get_part_recipe       取出零件的配方（仅限本 MCP 建的零件）
+│  ├─ [有] get_recipe_reference  查看配方写法
+│  ├─ 草图步骤
+│  │  ├─ [有] sketch             直线、圆、圆弧、椭圆、样条、槽、文字、齿形、摆线、齿条等
+│  │  ├─ [有] sketch_edit        几何约束、驱动尺寸、完全定义、偏移、剪裁、镜像、阵列等
+│  │  │  └─ [V3.13] 在原有草图里再画、移动、改大小
+│  │  ├─ [新增] 草图自由度分析：哪个草图欠定义，差在哪里
+│  │  ├─ [新增] 导出手工草图和旧文件草图为 JSON
+│  │  ├─ [V3.9] sketch3d 三维草图路径（折线、样条）
+│  │  └─ [V3.10] 从面中心或面的角算坐标（origin）
+│  ├─ 拉伸、旋转类步骤
+│  │  ├─ [有] extrude 拉伸    cut 切除
+│  │  │  └─ [新增] 到指定面、到面偏移、拔模角、第二方向、只切指定实体
+│  │  ├─ [有] revolve 旋转（凸台和切除）
+│  │  │  └─ [V3.9] 薄壁、第二方向、两侧对称、指定旋转轴
+│  │  ├─ [有] loft 放样    sweep 扫描
+│  │  │  └─ [V3.9] 引导线、中心线、扫描切除、圆形轮廓
+│  │  └─ [有] rib 筋    draft 拔模    dome 圆顶    shell 抽壳
+│  ├─ 细节步骤
+│  │  ├─ [有] fillet 圆角    chamfer 倒角    smooth 一键倒圆
+│  │  │  └─ [V3.9] 不对称倒角
+│  │  └─ [有] hole_wizard 异形孔向导    hole_axes 孔的轴线
+│  │     ├─ [V3.10] 画之前检查孔位：重叠、超出边缘、打在零件外、坐标写反
+│  │     └─ [V3.10] 打完量孔壁，不完整就撤销这个孔
+│  ├─ 参考与复制步骤
+│  │  ├─ [有] plane 基准面    axis 基准轴    ref_point 参考点    coordsys 坐标系
+│  │  │  └─ [V3.9] 两面中间面、由圆柱面/直边/两点生成轴
+│  │  ├─ [有] linear_pattern 线性阵列    circular_pattern 圆周阵列    mirror 镜像
+│  │  ├─ [V3.15] combine 几块实体合成一整块，或减掉、只留重叠
+│  │  │  └─ [V3.9] 跳过指定实例、几何阵列、绕任意孔
+│  │  └─ [有] balls 滚珠    crossed_rollers 交叉滚子
+│  └─ 其他步骤
+│     ├─ [有] material 材料    color 颜色    appearance 外观    render 显示效果
+│     └─ [有] template 调用模板    save 保存并导出
+├─ 4. 标准件与模板（35 个）
+│  ├─ [有] 基础件    box 方块  cylinder 圆柱  tube 管  hex_prism 六棱柱  flange 法兰
+│  │                 plate_with_holes 带孔板  hole_pattern 孔组  l_bracket L 形支架
+│  │                 stepped_shaft 阶梯轴  revolved_part 回转件
+│  │  └─ [V3.10] hole_pattern 一步打一组孔，可打在任意平面
+│  ├─ [有] 齿轮      spur_gear 直齿轮  helical_gear 斜齿轮  internal_gear 内齿轮  gear_rack 齿条
+│  ├─ [有] 紧固件    hex_bolt 六角螺栓  socket_screw 内六角螺钉  hex_nut 螺母  flat_washer 平垫圈
+│  ├─ [有] 传动件    flat_key 平键  shaft_coupling 联轴器  oil_seal 油封  circlip 挡圈
+│  ├─ [有] 轴承      ball_bearing / ball_bearing_real 球轴承（简化 / 真实滚珠）
+│  │                 crossed_roller_bearing / crossed_roller_real 交叉滚子轴承（简化 / 真实滚子）
+│  │                 [V3.15] solid：做成一整块实体
+│  ├─ [有] 减速机零件 flexspline 柔轮  circular_spline 刚轮  wave_generator 波发生器
+│  │                 planet_carrier 行星架  cycloid_disc 摆线轮  pin_housing 针齿壳
+│  ├─ [有] 整件物体  toy_car 玩具车  mug 杯子  table 桌子
+│  └─ [有] library_part          标准件存入零件库并重复使用
+├─ 5. 螺纹
+│  ├─ [有] thread                内外螺纹（装饰线或环形牙）
+│  ├─ [有] thread_helix          真实螺旋牙（较慢，按需使用）
+│  ├─ [有] thread_cosmetic       装饰螺纹线
+│  ├─ [有] helix                 螺旋线
+│  │  └─ [V3.9] 左旋、锥形、平面螺旋
+│  ├─ [要重新打包] hole_sizes          查孔规格（重新打包 exe 后才能读 SolidWorks 孔库；现在的 exe 仍只有 M2 到 M12）
+│  └─ [V3.9] 试用 SolidWorks 自带“螺纹”特征，看能否更快
+├─ 6. 尺寸、方程式、配置、属性
+│  ├─ [有] list_dimensions / find_dimensions    列出尺寸 / 按数值查找尺寸
+│  ├─ [已修] set_dimension / set_dimensions     修改尺寸（改完读回实际值，没改成就全部恢复并报失败）
+│  │  └─ [新增] 每个配置设不同数值
+│  ├─ [已修] equations           方程式（新式子被拒绝时保留旧式子）
+│  ├─ [已修] configurations      配置（激活后读回核对）
+│  ├─ [有] suppress_features     压缩 / 解除压缩特征
+│  ├─ [有] properties            自定义属性
+│  │  └─ [新增] 删除属性
+│  ├─ [已修] undo / delete_feature    撤销 / 删除特征（零件、装配体、工程图都能用；有依赖时先列出，不直接删）
+│  └─ [有] set_material          设置材料
+├─ 7. 装配
+│  ├─ [有] create_assembly       新建装配体并加配合
+│  ├─ [已修] add_mates           加配合：重合、同心、距离、平行、角度、垂直、相切、锁定（加完读错误码，冲突的自动撤掉）
+│  │  └─ [新增] 宽度、齿轮、对称配合，锁定旋转
+│  ├─ [有] assemble_layout       按坐标装配，读回位置，再加配合
+│  ├─ [有] list_components       列出零部件
+│  ├─ [有] assembly_edit         装配编辑
+│  │  ├─ [有] insert 插入    replace 替换    delete 删除    state 固定/显隐/压缩
+│  │  ├─ [有] explode 爆炸图    show_explode 显示爆炸
+│  │  ├─ [V3.14] delete_explode 删爆炸图（全部或某一步）    explode 可重做
+│  │  ├─ [有] linear_pattern / circular_pattern / mirror 零部件阵列和镜像
+│  │  └─ [新增] 删除配合、修改配合、移动零部件
+│  ├─ [已修] check_interference  干涉检查（没检查成会返回 NOT_CHECKED）
+│  │  ├─ [新增] 指定两个零件之间的最小间隙
+│  │  └─ [V3.14] 有意的重叠可以排除，零件名可用 *
+│  └─ [新增] 列出全部配合及其错误状态
+├─ 8. 工程图
+│  ├─ [有] create_drawing        按国标图框自动出图
+│  ├─ [有] drawing_edit          工程图编辑
+│  │  ├─ [有] 视图：section 剖视图  detail 局部放大图  view 追加视图  move_view 移动视图
+│  │  ├─ [有] 尺寸：dim 标尺寸  auto_dim 自动尺寸
+│  │  ├─ [有] 标注：note 注释  gtol 形位公差  datum 基准  finish 粗糙度
+│  │  │         center_marks 中心标记  center_line 中心线
+│  │  ├─ [有] 表格：bom 明细表  balloons 序号
+│  │  ├─ [有] 图纸：sheet_scale 比例  sheet_format 图纸格式  title_block 标题栏  check 检查  delete 删除
+│  │  ├─ [新增] 多页图纸：新增、列出、切换
+│  │  └─ [V3.9] 单个视图比例、导入模型标注、列出全部标注
+│  ├─ [有] set_tolerances        给尺寸加公差
+│  ├─ [有] tolerance_lookup      查公差带偏差
+│  └─ [有] export_bom            导出 BOM（CSV）
+│     └─ [V3.14] 单重、总重按体积乘密度，读不到会说明原因
+├─ 9. 钣金与焊件
+│  ├─ [有] base_flange 基体法兰    edge_flange 边线法兰    sketched_bend 草图折弯    flat_pattern 展开
+│  ├─ [有] sheet_metal           展开、折叠、导出展开图 DXF/DWG
+│  ├─ [计划 P3] 褶边、转折、斜接法兰、单个折弯展开、转换为钣金
+│  └─ [计划 P3] 焊件：结构构件、切割清单
+├─ 10. 几何读取、测量与数据导出
+│  ├─ [有] get_model_info        尺寸、体积、质量、重心、材料
+│  ├─ [有] query_geometry        查询面和边
+│  ├─ [有] measure               测量距离、角度、半径等
+│  │  └─ [V3.9] 射线测壁厚、截面轮廓探测
+│  ├─ [新增] inspect_model    新工具（只读），可导出 JSON
+│  │  │  实体、转动惯量、草图状态、配合、图纸页、当前选中的面
+│  │  └─ [V3.13] 每个特征的设置（settings）、孔清单（holes）
+│  └─ [新增] compare_models   新工具（只读），比较两个版本的差别
+├─ 11. 外观与截图
+│  ├─ [有] set_appearance / list_appearances    设置外观 / 查看外观库
+│  ├─ [有] screenshot / render_view             截图 / 效果图
+│  ├─ [新增] 任意零件和装配体的剖切截图
+│  ├─ [V3.9] 对准某个实体或特征放大截图
+│  └─ [V3.14] 图片可存到指定文件夹
+├─ 12. 减速机
+│  ├─ [有] reducer_design        行星、谐波、摆线减速机的参数计算
+│  ├─ [有] build_reducer         一键生成减速机概念模型
+│  │  └─ [V3.15] 尺寸没给全就不建，先问
+│  ├─ [有] harmonic_engineer     谐波、MRV 减速机参数表和校核
+│  │  ├─ [V3.14] 选类型：带壳体杯形、帽形、三件组件、扁平形、MRV（RV）
+│  │  ├─ [V3.14] 按最大外径反算    手册尺寸带出处    和图纸对照
+│  │  ├─ [V3.14] 每组孔的数量、分布圆、规格可改    轴承尺寸可自己写
+│  │  ├─ [V3.14] 参数冲突在建模前说明该改哪个
+│  │  ├─ [V3.15] 没给的尺寸和材料一次列成清单，带参考值，工程师填
+│  │  └─ [V3.15] solid_parts：指定哪些轴承、滚针组件做成一整块
+│  ├─ [有] harmonic_run          谐波、MRV 减速机逐个零件建模并装配
+│  │  ├─ [V3.14] 帽形整机 16 个零部件
+│  │  └─ [V3.14] MRV 整机 77 个零部件：针齿壳、摆线轮、曲柄轴、行星齿轮等
+│  ├─ [有] create_component      按参数建单个零部件
+│  │  └─ [V3.15] 只问影响这个零件的数
+│  ├─ [有] design_knowledge      设计知识查询
+│  └─ [有] prototype             基准样机
+│     ├─ [V3.15] 样本里没有的内部尺寸由工程师填
+│     ├─ [有] plan 计划    fixtures 夹具    run 建模    report 报告
+│     ├─ [有] acceptance 验收    acceptance_status 验收进度
+│     └─ [有] reference 参考表    import_reference 导入参考表
+│     注意：这些都不能证明加工精度、疲劳寿命或承载能力
+├─ 13. 自动验证与出错恢复
+│  ├─ [有] validate_model        检查尺寸、实体数、特征错误、干涉
+│  │  ├─ [新增] SolidWorks 自带几何检查（坏面、坏边）
+│  │  └─ [V3.9] 拔模角检查
+│  ├─ [有] 配方预检              建模前先检查配方，不启动 SolidWorks
+│  ├─ [有] 超时保护              调用卡住时返回超时，不再一直等待
+│  └─ [有] 覆盖前备份            覆盖原文件前保存一份备份
+└─ 14. 明确不加
+   └─ 执行任意 Python 代码       局域网内任何能连上的人都能控制这台电脑，风险过高
+
+
+第二部分  和模板 178 个功能的对照
+标记：[有] 我的 MCP 有    [部分] 只有一部分    [缺] 没有
+V3.8、V3.9 = 在哪个版本加入或修正。表格版：SolidWorks_MCP_function_list.xlsx
+“有”只表示代码已写好并通过离线测试，不表示已在真实 SolidWorks 2024 中核实。
+
+模板的 22 类 178 个功能（有 146，部分 13，缺 19）
+├─ 1. 连接（3 个：有 2，部分 1，缺 0）
+│  ├─ [有] 连接 SolidWorks  connect_solidworks
+│  ├─ [部分] 读取 SolidWorks 版本与路径  get_solidworks_info  缺：关着 SolidWorks 时的安装路径和年份
+│  └─ [有] 读取运行环境状态  get_environment_status  V3.8
+├─ 2. 文件管理（9 个：有 8，部分 1，缺 0）
+│  ├─ [有] 新建零件  create_new_part
+│  ├─ [部分] 新建装配体  create_new_assembly  缺：空装配体
+│  ├─ [有] 打开文件  open_document  V3.8
+│  ├─ [有] 保存文件  save_document
+│  ├─ [有] 关闭文件  close_document  V3.8
+│  ├─ [有] 读取文件信息  get_document_info
+│  ├─ [有] 列出已打开文件  list_open_documents
+│  ├─ [有] 切换到指定文件  activate_document  V3.8
+│  └─ [有] 读取单位  get_document_units
+├─ 3. 草图（12 个：有 12，部分 0，缺 0）
+│  ├─ [有] 在基准面上建草图  create_sketch
+│  ├─ [有] 在模型面上建草图  create_sketch_on_face
+│  ├─ [有] 画直线  draw_line
+│  ├─ [有] 画圆  draw_circle
+│  ├─ [有] 画矩形  draw_rectangle
+│  ├─ [有] 画圆弧  draw_arc
+│  ├─ [有] 画正多边形  draw_polygon
+│  ├─ [有] 一次画出整个轮廓  sketch_contour
+│  ├─ [有] 关闭草图  close_sketch  V3.8
+│  ├─ [有] 读取草图状态  get_sketch_status  V3.8
+│  ├─ [有] 新建三维草图  create_3d_sketch  V3.9
+│  └─ [有] 画三维直线  draw_3d_line  V3.9
+├─ 4. 特征（19 个：有 18，部分 1，缺 0）
+│  ├─ [有] 拉伸(旧)  extrude_sketch
+│  ├─ [有] 拉伸切除(旧)  cut_extrude
+│  ├─ [有] 高级拉伸  advanced_extrude  V3.8
+│  ├─ [有] 高级切除  advanced_cut  V3.8
+│  ├─ [有] 圆角  fillet_edges
+│  ├─ [有] 倒角  chamfer_edges  V3.9
+│  ├─ [有] 旋转凸台  revolve_boss  V3.9
+│  ├─ [有] 旋转切除  revolve_cut  V3.9
+│  ├─ [部分] 抽壳  shell  缺：全封闭空心体
+│  ├─ [有] 参考基准面  reference_plane  V3.9
+│  ├─ [有] 参考轴  reference_axis  V3.9
+│  ├─ [有] 线性阵列  linear_pattern  V3.9
+│  ├─ [有] 圆周阵列  circular_pattern  V3.9
+│  ├─ [有] 镜像特征  mirror_feature
+│  ├─ [有] 导出文件  export_file  V3.8
+│  ├─ [有] 列出特征  list_features
+│  ├─ [有] 删除特征  delete_feature  V3.8
+│  ├─ [有] 特征改名  rename_feature
+│  └─ [有] 读取特征状态  get_feature_status  V3.9
+├─ 5. 实体（8 个：有 7，部分 1，缺 0）
+│  ├─ [有] 列出实体  list_bodies  V3.8
+│  ├─ [有] 显示实体  show_body  V3.9
+│  ├─ [有] 隐藏实体  hide_body  V3.9
+│  ├─ [有] 实体改名  rename_body  V3.9
+│  ├─ [有] 实体透明度  set_body_transparency
+│  ├─ [有] 实体颜色  set_body_color
+│  ├─ [有] 单个实体体积  body_volume  V3.8
+│  └─ [部分] 检查间隙  check_clearance  缺：同一零件里两个实体的间隙
+├─ 6. 配置与属性（19 个：有 19，部分 0，缺 0）
+│  ├─ [有] 列出配置  list_configurations
+│  ├─ [有] 激活配置  activate_configuration  V3.8
+│  ├─ [有] 新增配置  add_configuration
+│  ├─ [有] 删除配置  delete_configuration
+│  ├─ [有] 列出自定义属性  list_custom_properties
+│  ├─ [有] 写入自定义属性  set_custom_property
+│  ├─ [有] 删除自定义属性  delete_custom_property  V3.8
+│  ├─ [有] 读取材料  get_material
+│  ├─ [有] 设置材料  set_material
+│  ├─ [有] 读取尺寸  get_dimension
+│  ├─ [有] 修改尺寸  set_dimension  V3.8
+│  ├─ [有] 按配置修改尺寸  set_dimension_for_configuration  V3.8
+│  ├─ [有] 列出方程式  list_equations
+│  ├─ [有] 新增方程式  add_equation  V3.8
+│  ├─ [有] 修改方程式  set_equation  V3.8
+│  ├─ [有] 删除方程式  delete_equation
+│  ├─ [有] 质量特性  get_mass_properties  V3.8
+│  ├─ [有] 包围盒  get_bounding_box  V3.9
+│  └─ [有] 强制重建  rebuild_document
+├─ 7. 实体特征（7 个：有 7，部分 0，缺 0）
+│  ├─ [有] 放样  create_loft  V3.9
+│  ├─ [有] 筋  create_rib
+│  ├─ [有] 拔模  apply_draft
+│  ├─ [有] 简单孔  simple_hole
+│  ├─ [有] 异形孔向导  hole_wizard
+│  ├─ [有] 螺旋线/涡状线  create_helix_spiral  V3.9
+│  └─ [有] 装饰螺纹  create_cosmetic_thread
+├─ 8. 装配（17 个：有 14，部分 3，缺 0）
+│  ├─ [有] 插入零部件  insert_component
+│  ├─ [有] 列出零部件  list_components
+│  ├─ [有] 固定/浮动  set_component_fixed
+│  ├─ [部分] 添加配合  add_mate  缺：槽口、铰链、轮廓中心配合
+│  ├─ [有] 列出配合  list_mates  V3.8
+│  ├─ [有] 删除配合  delete_mate  V3.8
+│  ├─ [有] 装配干涉检查  check_assembly_interference  V3.8
+│  ├─ [有] 删除零部件  delete_component
+│  ├─ [有] 替换零部件  replace_component
+│  ├─ [部分] 压缩/解除压缩零部件  set_component_suppression  缺：轻化状态
+│  ├─ [有] 零部件阵列  pattern_components
+│  ├─ [有] 爆炸视图  explode_assembly
+│  ├─ [有] 显示爆炸状态  show_exploded
+│  ├─ [部分] 列出爆炸视图  list_exploded_views  缺：单独列出爆炸视图
+│  ├─ [有] 打包  pack_and_go
+│  ├─ [有] 读取装配 BOM  get_assembly_bom
+│  └─ [有] 移动零部件  move_component  V3.8
+├─ 9. 工程图（17 个：有 17，部分 0，缺 0）
+│  ├─ [有] 新建工程图  create_new_drawing
+│  ├─ [有] 新增图纸页  add_sheet  V3.8
+│  ├─ [有] 列出图纸页  list_sheets  V3.8
+│  ├─ [有] 切换图纸页  activate_sheet  V3.8
+│  ├─ [有] 插入视图  insert_drawing_view
+│  ├─ [有] 插入标准三视图  insert_standard_views
+│  ├─ [有] 剖视图  insert_section_view
+│  ├─ [有] 局部放大图  insert_detail_view
+│  ├─ [有] 列出视图  list_drawing_views
+│  ├─ [有] 修改视图比例  set_view_scale  V3.9
+│  ├─ [有] 导入模型标注  insert_model_annotations  V3.9
+│  ├─ [有] 插入材料明细表  insert_bom_table
+│  ├─ [有] 标注尺寸  add_drawing_dimension
+│  ├─ [有] 注释  insert_drawing_note
+│  ├─ [有] 零件序号  insert_balloons
+│  ├─ [有] 中心标记  insert_center_marks
+│  └─ [有] 列出标注  list_drawing_annotations  V3.9
+├─ 10. 钣金（13 个：有 4，部分 2，缺 7）
+│  ├─ [有] 基体法兰  create_base_flange
+│  ├─ [缺] 转换为钣金  convert_to_sheet_metal
+│  ├─ [部分] 边线法兰  create_edge_flange  缺：一次多条边、释放槽选项
+│  ├─ [有] 展开/折叠状态  set_flat_pattern
+│  ├─ [有] 导出展开图  export_flat_pattern
+│  ├─ [部分] 读取钣金参数  get_sheet_metal_info  缺：厚度、折弯半径、K 因子
+│  ├─ [缺] 褶边  create_hem
+│  ├─ [有] 草图折弯  create_sketched_bend
+│  ├─ [缺] 转折  create_jog
+│  ├─ [缺] 斜接法兰  create_miter_flange
+│  ├─ [缺] 展开单个折弯  unfold_bends
+│  ├─ [缺] 折叠单个折弯  fold_bends
+│  └─ [缺] 修改钣金参数  set_sheet_metal_parameters
+├─ 11. 制造（1 个：有 1，部分 0，缺 0）
+│  └─ [有] 导出制造资料包  export_manufacturing_package  V3.8
+├─ 12. 文件引用（3 个：有 3，部分 0，缺 0）
+│  ├─ [有] 搜索文件  search_documents
+│  ├─ [有] 列出文件引用  list_document_references  V3.8
+│  └─ [有] 查找被谁使用  find_where_used  V3.8
+├─ 13. 几何探测（4 个：有 4，部分 0，缺 0）
+│  ├─ [有] 射线探测  probe_ray  V3.9
+│  ├─ [有] 多射线探测  probe_rays  V3.9
+│  ├─ [有] 用射线选面  select_face_by_ray
+│  └─ [有] 截面轮廓探测  probe_section  V3.9
+├─ 14. 视图与显示（5 个：有 4，部分 0，缺 1）
+│  ├─ [有] 截图  take_screenshot  V3.9
+│  ├─ [有] 剖切截图  section_screenshot  V3.8
+│  ├─ [有] 局部放大显示  zoom_to  V3.9
+│  ├─ [缺] 正视于草图  normal_to_sketch  不需要：草图按坐标写
+│  └─ [有] 设置视角  set_view_orientation  V3.9
+├─ 15. 会话与脚本执行（6 个：有 4，部分 0，缺 2）
+│  ├─ [有] 处理冻结栏  fix_freeze_bar  V3.8
+│  ├─ [有] 设置单位  set_units
+│  ├─ [缺] 执行任意 Python  execute_python  故意不加：局域网里谁都能控制电脑
+│  ├─ [缺] 异步执行任意 Python  execute_python_async  故意不加：同上
+│  ├─ [有] 读取后台任务结果  get_job_result
+│  └─ [有] 列出后台任务  list_jobs  V3.9
+├─ 16. 事务与建模计划（6 个：有 5，部分 1，缺 0）
+│  ├─ [有] 事务执行与自动回退  run_transaction  V3.8
+│  ├─ [有] 执行建模计划  execute_cad_plan
+│  ├─ [有] 会话统计  get_session_metrics  V3.9
+│  ├─ [有] 能力清单  get_capabilities  V3.8
+│  ├─ [有] 环境恢复  recover_environment  V3.8
+│  └─ [部分] 增量同步模型  sync_model_graph  缺：只从改动的那一步开始重建
+├─ 17. 参数化草图（6 个：有 4，部分 0，缺 2）
+│  ├─ [有] 参数化草图  create_parametric_sketch
+│  ├─ [有] 批量标注草图尺寸  add_dimensions_batch
+│  ├─ [有] 分析草图自由度  analyze_sketch_dof  V3.8
+│  ├─ [有] 导出草图几何  export_sketch_geometry  V3.8
+│  ├─ [缺] 草图转 SVG 图  render_sketch_svg
+│  └─ [缺] 比较两个草图  compare_sketches
+├─ 18. 图片转 CAD（3 个：有 0，部分 0，缺 3）
+│  ├─ [缺] 图片转草图  image_to_sketch
+│  ├─ [缺] 草图与参考图比较  compare_sketch_to_reference
+│  └─ [缺] 草图与图片比较  compare_sketch_to_image
+├─ 19. 高层建模（6 个：有 2，部分 3，缺 1）
+│  ├─ [有] 旋转体  create_revolved_body
+│  ├─ [有] 扫掠杆件  create_swept_member  V3.9
+│  ├─ [部分] 多实体镶件  create_multibody_insert  缺：一步做出带间隙的镶件槽
+│  ├─ [部分] 语义化基本体  create_semantic_primitive  缺：胶囊形、间隙镶件
+│  ├─ [部分] 导出文件包  export_bundle  缺：每个实体单独一个 STL
+│  └─ [缺] 实体轮廓与图片比较  compare_body_silhouette_to_image
+├─ 20. 流程与模型控制（9 个：有 8，部分 0，缺 1）
+│  ├─ [有] 清除选择  clear_selection
+│  ├─ [有] 读取当前选择  get_selection  V3.8
+│  ├─ [缺] 按名称选择  select_by_name  不需要：步骤直接用名称
+│  ├─ [有] 测量  measure
+│  ├─ [有] 列出重建错误  list_rebuild_errors
+│  ├─ [有] 撤销  undo  V3.8
+│  ├─ [有] 压缩特征  suppress_feature
+│  ├─ [有] 解除压缩特征  unsuppress_feature
+│  └─ [有] 设置退回控制棒  set_rollback  V3.9
+├─ 21. 焊件（2 个：有 0，部分 0，缺 2）
+│  ├─ [缺] 结构构件  insert_structural_member
+│  └─ [缺] 切割清单  get_cut_list
+└─ 22. 可制造性设计（3 个：有 3，部分 0，缺 0）
+   ├─ [有] 几何体检查  check_geometry  V3.8
+   ├─ [有] 拔模角分析  check_draft_analysis  V3.9
+   └─ [有] 比较两个版本  compare_revisions  V3.8
+
+
+第三部分  我的 MCP 有、模板没有的功能（25 个）
+├─ 1. 谐波、行星、摆线减速机设计计算  （reducer_design, harmonic_engineer）
+├─ 2. 一键生成整台减速机  （build_reducer, harmonic_run, prototype）
+├─ 3. 按参数建单个减速机零件  （create_component）
+├─ 4. 减速机设计知识查询  （design_knowledge）
+├─ 5. 齿形曲线：渐开线、谐波齿、摆线、齿条  （recipe step sketch）
+├─ 6. 35 个零件模板：齿轮、螺钉、螺母、轴承、油封、键  （create_standard_part）
+├─ 7. 标准件零件库  （library_part）
+├─ 8. 能看见的螺纹：环形牙或真实螺旋牙，孔和螺钉自动加  （recipe steps thread, thread_helix）
+├─ 9. 查孔规格  （hole_sizes）
+├─ 10. 查公差带偏差  （tolerance_lookup）
+├─ 11. 给尺寸加公差  （set_tolerances）
+├─ 12. 国标图框和标题栏  （create_drawing, drawing_edit）
+├─ 13. 工程图自动标尺寸  （drawing_edit: auto_dim）
+├─ 14. 形位公差、基准、粗糙度  （drawing_edit: gtol, datum, finish）
+├─ 15. 导出 Excel 可打开的 BOM  （export_bom）
+├─ 16. 按数值查找尺寸  （find_dimensions）
+├─ 17. 圆顶、一键倒圆、参考点、坐标系  （recipe steps dome, smooth, ref_point, coordsys）
+├─ 18. 滚珠和交叉滚子  （recipe steps balls, crossed_rollers）
+├─ 19. 按坐标装配并核对位置  （assemble_layout）
+├─ 20. 零部件镜像  （assembly_edit: mirror）
+├─ 21. 批量导出、批量出 PDF  （batch_process）
+├─ 22. 真实质感外观和效果图  （set_appearance, list_appearances, render_view）
+├─ 23. 重启卡死的 SolidWorks（需确认）  （restart_solidworks）
+├─ 24. 局域网访问：口令和 IP 白名单  （start_lan.bat）
+└─ 25. 35 项现场自动验证  （run_verify.bat）

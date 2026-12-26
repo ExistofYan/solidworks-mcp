@@ -1,0 +1,13 @@
+__pycache__/
+*.pyc
+.venv/
+.build_venv/
+build/
+dist/
+*.exe
+*.log
+SW_MCP_Output/
+release/
+release_old/
+SW_MCP_release.zip
+*.spec
