@@ -11,3 +11,4 @@ release/
 release_old/
 SW_MCP_release.zip
 *.spec
+*.step
