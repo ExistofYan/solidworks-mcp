@@ -2,6 +2,8 @@
 
 # SolidWorks MCP Server
 
+**中文** | [English](README_EN.md)
+
 **用一句话，让 AI 在 SolidWorks 里把零件、装配体和减速机建出来。**
 
 An MCP server and Agent Skill that turn natural language into native SolidWorks parts, assemblies and drawings.
@@ -141,6 +143,11 @@ python sw_mcp_server.py --host 0.0.0.0 --port 8000 --token 你的口令
 | `skill/` | Agent Skill 和 Agent 定义 |
 | `examples/` | MRV 减速机离线重建示例 |
 | `docs/` | 使用说明、功能用法、功能树、网站 |
+
+## 贡献者
+
+- [童颜（Yan Tong）](https://github.com/ExistofYan)：需求、设计、开发与测试
+- [Claude Code](https://claude.com/claude-code)：AI 编程协作
 
 ## 许可与致谢
 
