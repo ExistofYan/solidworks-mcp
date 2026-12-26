@@ -49,6 +49,10 @@ An MCP server and Agent Skill that turn natural language into native SolidWorks 
 
 全部工具和版本说明见 [功能树](docs/SolidWorks_MCP_功能树.txt)。
 
+<a href="https://existofyan.github.io/solidworks-mcp/"><img src="docs/images/site.webp" alt="交互式功能树网站" width="100%"></a>
+
+<div align="center"><b><a href="https://existofyan.github.io/solidworks-mcp/">打开交互式功能树</a></b>：可搜索、按版本筛选，支持中英文</div>
+
 ## 一句话建模
 
 > 做一个 100×60×8 的安装板，材料 6061，四角 M6 螺纹孔打穿，孔距边 10，四角 R4
