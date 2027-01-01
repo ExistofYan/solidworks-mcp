@@ -9,6 +9,7 @@
 An MCP server and Agent Skill that turn natural language into native SolidWorks parts, assemblies and drawings.
 
 ![Python](https://img.shields.io/badge/Python-3.10%2B-3776AB?logo=python&logoColor=white)
+![Functions](https://img.shields.io/badge/functions-183-6A4C93)
 ![Tools](https://img.shields.io/badge/MCP_tools-63-E4572E)
 ![Templates](https://img.shields.io/badge/part_templates-35-2E86AB)
 ![Reducer](https://img.shields.io/badge/MRV_reducer-78_components-F3A712)
@@ -33,6 +34,10 @@ An MCP server and Agent Skill that turn natural language into native SolidWorks 
 > **图片怎么来的**：配方和装配位置由本项目的 MRV 引擎生成，在开源几何内核 OpenCascade 里执行，再用 Blender 渲染，**不是 SolidWorks 截图**。你可以用 [`examples/mrv_reducer`](examples/mrv_reducer) 自己重建一遍，不需要装 SolidWorks。
 
 ## 功能一览
+
+**183 个功能（function），由 63 个 MCP 工具提供**，另有 43 种配方步骤、35 个零件模板。一个工具能做多件事，例如 `drawing_edit` 一个工具就能加剖视、尺寸、形位公差和明细表，所以功能数比工具数多。
+
+183 是已经写好并通过离线测试的功能，只做了一部分的 13 个不算在内。
 
 | 功能 | 能做什么 | 能做到什么程度 |
 |---|---|---|

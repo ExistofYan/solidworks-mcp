@@ -7,6 +7,7 @@
 **Describe a part in plain language and let an AI agent build it in SolidWorks: parts, assemblies, drawings and complete gear reducers.**
 
 ![Python](https://img.shields.io/badge/Python-3.10%2B-3776AB?logo=python&logoColor=white)
+![Functions](https://img.shields.io/badge/functions-183-6A4C93)
 ![Tools](https://img.shields.io/badge/MCP_tools-63-E4572E)
 ![Templates](https://img.shields.io/badge/part_templates-35-2E86AB)
 ![Reducer](https://img.shields.io/badge/MRV_reducer-78_components-F3A712)
@@ -31,6 +32,10 @@ Gear teeth, needle rollers, bearing balls, splines and threads are all real geom
 > **How these images were made:** this project's MRV engine generated the recipes and the assembly layout. They were run in the open-source geometry kernel OpenCascade and rendered in Blender. **They are not SolidWorks screenshots.** You can rebuild the reducer yourself with [`examples/mrv_reducer`](examples/mrv_reducer), without SolidWorks.
 
 ## Features
+
+**183 functions, delivered through 63 MCP tools**, plus 43 recipe steps and 35 part templates. One tool can do several jobs: `drawing_edit` alone adds section views, dimensions, GD&T and BOM tables, which is why there are more functions than tools.
+
+The 183 are written and have passed offline tests. Another 13 that are only partly done are not counted.
 
 | Feature | What it does | How far it goes |
 |---|---|---|
