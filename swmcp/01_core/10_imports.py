@@ -35,4 +35,4 @@ from contextlib import contextmanager
 from pathlib import Path
 from typing import Any, Callable
 
-__version__ = "3.15.0"
+__version__ = "3.16.0"

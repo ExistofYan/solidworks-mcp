@@ -1,4 +1,4 @@
-# 模板与标准件参数（V3.15）
+# 模板与标准件参数（V3.16）
 
 用法有两种：create_standard_part(kind, params)，或在配方里写 {"op":"template","name":"flange", …参数}。
 方括号里的参数可以不写，等号后是默认值，不写就没有这个特征。没有方括号的都要给：没给就不建，返回 NEED_PARAMS 和 questions，拿去问工程师。长度 mm。默认立在 Top 面上，高度沿 +Y，底面 Y=0，例外会写明。

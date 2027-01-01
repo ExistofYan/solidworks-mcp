@@ -1,4 +1,4 @@
-# 工具清单（V3.15，共 63 个）
+# 工具清单（V3.16，共 63 个）
 
 长度 mm，角度 °。带 = 的是默认值，可以不写。返回里 success=false 时看 code、error、hint。
 
@@ -81,8 +81,8 @@
 | 工具 | 说明 |
 |---|---|
 | prototype(action="plan", detail="STANDARD", params=null, job=null, only=null, force=false, rows=null, repeat=1, regress=false, accept_assumptions=false) | 谐波整机基准样机。plan 返回 questions，填齐才能 run。action：plan、fixtures、run、report、acceptance、acceptance_status、reference、import_reference |
-| harmonic_engineer(params) | 谐波和 MRV（RV）的参数计算和校核。topology 选类型，max_od 按最大外径反算，图纸值带 source，targets 只对照，不连 SolidWorks。questions 是要工程师填的数，填齐 ready=true |
-| harmonic_run(job, params=null, only=null, force=false, assemble=true, accept_assumptions=false, export_step=false) | 按上面的参数后台建整机。没填齐返回 NEED_PARAMS。accept_assumptions=true 只在工程师看过 questions 并说“其余用参考值”后传，没列过清单会被退回。材料写 params.materials，做成一整块的零件写 params.solid_parts |
+| harmonic_engineer(params, detail=false) | 谐波和 MRV（RV）的参数计算和校核。topology 选类型，max_od 按最大外径反算，图纸值带 source，targets 只对照，不连 SolidWorks。questions 是要工程师填的数，填齐 ready=true。第二次起只发新填的：params={"base":"last", 键:值}。detail=true 返回全部参数的来源、校核和零件结构 |
+| harmonic_run(job, params=null, only=null, force=false, assemble=true, accept_assumptions=false, export_step=false) | 按刚才算好的参数后台建整机，params 不用再写；{"base":"last"} 用刚算的，{"base":"job"} 用任务自己的，后面可接要改的键。没填齐返回 NEED_PARAMS。accept_assumptions=true 只在工程师看过 questions 并说“其余用参考值”后传，没列过清单会被退回。材料写 params.materials，做成一整块的零件写 params.solid_parts |
 | job_status(job=null, wait_s=0, cancel=false, detail=false) | 后台任务进度和结果。wait_s 最多 50；job 不写列出全部任务 |
 | reducer_design(type, ratio=null, module=null, pitch_diameter=null, planets=null, sun_teeth=null, planet_teeth=null, pins=null, pin_circle_diameter=null, pin_diameter=null, eccentricity=null, max_error=0.03) | 行星、摆线、谐波的设计计算；type="rv" 会转到 harmonic_engineer |
 | build_reducer(type, params=null, name=null, preview=true) | 行星、摆线整机；type="rv" 会转到 harmonic_run。谐波不要用它，那是三件套示意版 |

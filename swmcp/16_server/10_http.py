@@ -99,7 +99,7 @@ def make_server(host: str, port: int, ts):
 
 def register_tools(mcp):
     for fn in TOOLS:
-        mcp.tool()(fn)
+        mcp.tool()(lean_tool(fn))                             # [V3.16] 短说明、不带缩进的返回
     slim_schemas(mcp)
 
 

@@ -128,7 +128,7 @@ Connect the client on the other computer to `http://<server-ip>:8000/mcp`. The H
 |---|---|
 | Built-in `--selftest` (does not start SolidWorks) | All passed |
 | Complete MRV reducer rebuilt in OpenCascade | All 14 part types built; every part with an expected size or body count matched it |
-| Real SolidWorks | V3.15 has not been verified item by item yet. Run `run_verify.bat` (51 items) first, and have important parts reviewed by a person |
+| Real SolidWorks | V3.16 has not been verified item by item yet. Run `run_verify.bat` (51 items) first, and have important parts reviewed by a person |
 
 The reducer's reference dimensions are calculated from proportions. They are not manufacturer data and do not prove load capacity or service life.
 

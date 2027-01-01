@@ -1,4 +1,4 @@
-# 可以直接改的例子（V3.15）
+# 可以直接改的例子（V3.16）
 
 例子里的数是示范写法，不是默认值。做自己的零件时，每个数都要有来源，没有就先问。
 
@@ -86,7 +86,7 @@
 prototype(action="plan", params={"ratio":80}) → 工程师填 questions → prototype(action="run", job="样机B_i80", params=填好的参数) → job_status(job="样机B_i80", wait_s=45) → prototype(action="report", job="样机B_i80")
 
 ## MRV 整机，按手册外径
-harmonic_engineer(params={"topology":"rv","ratio":121,"housing_od":{"value":190,"source":"手册外形图"},"input_gear":false}) → 把 questions 列表给工程师，填好写回 → harmonic_run(job="MRV_121", params=填好的参数) → job_status(job="MRV_121", wait_s=45)
+harmonic_engineer(params={"topology":"rv","ratio":121,"housing_od":{"value":190,"source":"手册外形图"},"input_gear":false}) → 把 questions 列表给工程师，harmonic_engineer({"base":"last", 填好的键}) → harmonic_run(job="MRV_121") → job_status(job="MRV_121", wait_s=45)
 
 ## 只重做刚轮
 prototype(action="run", job="样机A", only=["刚轮"], force=true)

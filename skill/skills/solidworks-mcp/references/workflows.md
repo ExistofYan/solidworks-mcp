@@ -1,4 +1,4 @@
-# 完整调用顺序（V3.15）
+# 完整调用顺序（V3.16）
 
 ## 0. 每次开工前
 1. 列出这个任务需要的全部数（get_recipe_reference("先问") 有清单）。
@@ -22,8 +22,8 @@ server_status() → 没连上时 open_solidworks() → 告诉用户版本和状�
 
 ## 3. 谐波、MRV 整机，用户给了图、速比或尺寸
 1. topology 由工程师定：housed_cup、housed_hat、component_set、flat_set、rv。看图觉得像哪种，说出来请他确认。
-2. harmonic_engineer(params)：第一次问结构、速比、尺寸，第二次把其余尺寸和材料一次列全。列成表（名称、单位、参考值、请填写）给工程师，填好写回 params，直到 ready=true、checks 全部通过。不通过就把 adjust 里要改的参数告诉他，不要自己换一个数。
-3. harmonic_run(job, params) → job_status 等到结束 → 看 failed 和 assembly.checks → 写法问题自己改，尺寸问题请工程师改，同名 job 再 run。
+2. harmonic_engineer(params)：第一次问结构、速比、尺寸，第二次把其余尺寸和材料一次列全。列成表（名称、单位、参考值、请填写）给工程师，填好后只发新填的 params={"base":"last", 键:值}，直到 ready=true、checks 全部通过。不通过就把 adjust 里要改的参数告诉他，不要自己换一个数。
+3. harmonic_run(job)，params 不用再写 → job_status 等到结束 → 看 failed 和 assembly.checks → 写法问题自己改，尺寸问题请工程师改，同名 job 再 run。
 4. 交付：report.md、bom.csv 在任务文件夹里，用 folder_tools(action="copy") 复制到用户的文件夹；效果图用 render_view(save_as=完整路径)。
 尺寸写法：
 - 帽形：unit_od 或 max_od、mount_hole_count、mount_hole_pcd、mount_hole_size、bearing_pitch、input_bore

@@ -2,9 +2,9 @@
 cd /d "%~dp0"
 set "RUN=python sw_mcp_server.py"
 if exist sw_mcp_server.exe set "RUN=sw_mcp_server.exe"
-title SolidWorks MCP V3.15 现场验证
+title SolidWorks MCP V3.16 现场验证
 echo ============================================================
-echo  V3.15 功能现场验证（共 51 项）
+echo  V3.16 功能现场验证（共 51 项）
 echo.
 echo  请在装有 SolidWorks 的电脑上运行。运行前请确认：
 echo   1. 已经关闭正在运行的 MCP 服务窗口，避免两个程序同时操作 SolidWorks

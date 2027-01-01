@@ -657,16 +657,18 @@ async def design_knowledge(topic: str = "harmonic") -> dict:
 
 
 @mcp_tool
-async def harmonic_engineer(params: dict | str | None = None) -> dict:
+async def harmonic_engineer(params: dict | str | None = None, detail: bool = False) -> dict:
     """谐波减速机和 MRV（RV）减速机的设计计算（不连接 SolidWorks，几秒内返回）：由速比和尺寸推出全部零件参数，标明每个数的来源，并做齿形、壁厚、间隙、零件能否建成的校核。
     params：topology 结构类型 = housed_cup 带壳体杯形 | housed_hat 帽形整机（刚轮外露、柔轮带法兰、输入是孔）| component_set 三件组件 | flat_set 扁平形 | rv MRV 减速机；
     ratio 速比；尺寸给一个：pitch_diameter 柔轮分度圆 / module / max_od 最大外径（自动反算）；MRV 用 housing_od / max_od / pin_circle_diameter；
     input_bore "14H7"（输入做成孔）；level L1|L2；purpose static|assembly|motion；thread。每组孔可给 <名称>_count、_pcd、_size。
     图纸值写 {"value":110,"source":"手册第5页"}；targets={"max_od":110,…} 只对照不改设计，结果在 drawing_compare。
     返回的 params、more_params 里每个键都能再传进来覆盖。checks 不通过时看 adjust（该改哪个参数）；全部通过再 harmonic_run。
+    第二次起不用重发全部参数：params={"base":"last", 新填或要改的键…}，写 null 去掉一个键。
     questions 是还没定的数（带参考值）：整理成一张表给工程师填，不要自己填；全部填好 ready=true 才能建。材料写 materials={"零件名":"材料"}；轴承、滚针组件要做成一整块实体写 solid_parts=["零件名"] 或 "all"。"""
     try:
-        prm = parse_json_arg(params, "params") or {}
+        prm = with_base(parse_json_arg(params, "params") or {})
+        LAST_DESIGN.update(params=copy.deepcopy(prm), ran=None)          # [V3.16] 下次只发新填的；算不通过也记住，填过的数不会丢
         res = harmonic_engineer_py(engine_params(prm))
         todo = reducer_questions(prm, res) if ASK["on"] else []
         if ASK["on"] and structure_questions(prm):           # [V3.15] 结构、速比、尺寸没给：不拿默认值去算
@@ -680,7 +682,7 @@ async def harmonic_engineer(params: dict | str | None = None) -> dict:
     except SwError as e:
         return e.to_dict()
     except (ValueError, TypeError, KeyError) as e:
-        return {"success": False, "code": "INVALID_RECIPE", "error": str(e), "hint": "按提示修改参数"}
+        return {"success": False, "code": "INVALID_RECIPE", "error": str(e), "hint": "把冲突的数告诉工程师，由他改。参数已记住，只发改动：params={\"base\":\"last\", 要改的键}；写 null 去掉一个键"}
     return {"success": True, "missing": harmonic_missing(prm), "ready": res["ok"] and not todo, "questions": todo,
             **({"next": f"questions 里有 {len(todo)} 项没有定，不能直接建。" + ASK_HINT} if todo else {}), **public_design(res),
             "parts": [{"id": p["id"], "name": p["name"], "count": cnt.get(p["id"], 0), "kind": p["kind"], "structure": p["structure"]} for p in parts],
@@ -692,7 +694,7 @@ async def harmonic_run(job: str, params: dict | str | None = None, only: list[st
                        assemble: bool = True, accept_assumptions: bool = False, export_step: bool = False) -> dict:
     """建一台完整的谐波或 MRV（RV）减速机：全部零件（带壳体杯形约 60 个零部件，帽形 16 个，MRV 约 77 个）+ 精确装配 + 配合 + 干涉等验证。
     结构类型用 params.topology 选（housed_cup | housed_hat | component_set | flat_set | rv）。后台逐个零件运行，立即返回；用 job_status 看进度。
-    job 任务名；params 同 harmonic_engineer（省略则沿用这个任务上次的参数）。同名重跑只重建变化的和失败的零件。
+    job 任务名；params 同 harmonic_engineer：不写就用刚才算好的，同名任务用它自己上次的；{"base":"last"} 指明用刚才算的，{"base":"job"} 用任务自己的，后面可接要改的键。同名重跑只重建变化的和失败的零件。
     only=["刚轮","FS"] 只建指定零件；force=true 强制重建（旧文件移到 _backup）；assemble=false 只建零件不装配。
     有没给的数就不建，返回 NEED_PARAMS 和 questions（带参考值）：一次发给工程师逐项填，填好写进 params。
     accept_assumptions=true 只在工程师看过清单、明确说“其余都用参考值”时用。"""
@@ -701,10 +703,8 @@ async def harmonic_run(job: str, params: dict | str | None = None, only: list[st
             raise SwError("job 任务名不能为空", "INVALID_RECIPE", "例如 谐波_i100")
         job = safe_name(str(job).strip())
         prev = _jread(job_dir(job) / "design.json", {}) or {}
-        prm = parse_json_arg(params, "params")
-        if prm is None:
-            prm = prev.get("input")
-        prm = prm or {}
+        prm = run_params(job, prev.get("input"), parse_json_arg(params, "params"))
+        LAST_DESIGN.update(params=copy.deepcopy(prm), ran=None)
         res = harmonic_engineer_py(engine_params(prm))
         seen = bool(prev.get("accepted")) and {k: v for k, v in prm.items()} == prev.get("input")
         ask_reducer(prm, res, accept_assumptions or seen, seen)          # [V3.15] 没给的数先问工程师
@@ -729,6 +729,7 @@ async def harmonic_run(job: str, params: dict | str | None = None, only: list[st
     except (ValueError, TypeError, KeyError) as e:
         return {"success": False, "code": "INVALID_RECIPE", "error": str(e), "hint": "按提示修改参数"}
     JOBS[job] = run
+    LAST_DESIGN.update(params=copy.deepcopy(prm), ran=job)
     todo = [p["name"] for p in parts if p.get("run")]
     run.start()
     return {"success": True, "job": job, "started": True, "folder": str(run.dir), "to_build": todo,

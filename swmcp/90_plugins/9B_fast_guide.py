@@ -20,7 +20,7 @@ GUIDE_TOPICS = {
   {"op":"template","name":"hole_pattern","id":"安装孔","type":"tapped","size":"M6","on":"top","origin":"center","points":[[40,20],[-40,20],[40,-20],[-40,-20]],"depth":12}
   {"op":"template","name":"hole_pattern","id":"法兰孔","type":"clearance","size":"M8","on":"top","origin":"center","pcd":90,"count":6,"through":true}
    on 可写 top bottom front back left right 或面选择器；type 可写 tapped 螺纹孔、clearance 通孔、counterbore 沉头孔（这三种写 "size"）、plain 光孔（写 "diameter"）。
-4. 写完在心里过一遍：孔心到边的距离要大于孔半径加 1；两孔圆心距要大于两个半径之和加 1；沉头孔按沉头直径算。
+4. 坐标照图纸写对就提交，边距和孔距不用自己逐个验算，服务会查（孔心离边要大于半径加 1，两孔圆心距要大于两个半径之和加 1，沉头按沉头直径算）。
 5. 服务会检查每个孔，重叠、超出边缘、打在零件外都会拦下，并写明是哪个孔、零件范围、怎么改。照提示改坐标，不要随手加放行。
    真要切到边上才加 "allow_edge":true，真要让孔连通才加 "allow_overlap":true。warnings 里“只剩 x mm”是离边或离孔太近，告诉用户。
 
@@ -243,103 +243,42 @@ R. 把装配体连同零件拷走 → document_tools(action="pack", filename="�
 - {"op":"edge_flange","edge":{"near":[40,2,0]},"length":25,"angle":90,"flip":false}   {"op":"sketched_bend","sketch":"s2","angle":90}   {"op":"flat_pattern","flat":true}
 
 O. 钣金件 → build_part 里用 base_flange 起头，再 edge_flange 或 sketched_bend → sheet_metal(action="export_dxf", include=["bend_lines"]) 导出展开图。""",
-    "减速机": r"""## 先选类型（谐波和 MRV 都用 harmonic_engineer → harmonic_run，类型写在 params.topology）
-- housed_cup 带壳体杯形。输入端写 "input_type":"shaft" 是实心轴；中间要空心孔就写 "input_bore":"14H7"。
-- housed_hat 帽形整机：一圈安装孔的外环、外露的刚轮、中间带键槽的孔、柔轮像一顶礼帽。用户说“帽形、礼帽形”就是它。
+    "减速机": r"""【先定类型】谐波和 MRV 都用 harmonic_engineer → harmonic_run，类型写 params.topology。工程师没说类型：把图上看到的特征和最像的一种告诉他，由他确认。
+- housed_cup 带壳体杯形。输入端 "input_type":"shaft" 是实心轴，中间要空心孔写 "input_bore":"14H7"。
+- housed_hat 帽形整机：外环一圈安装孔、刚轮外露、中间带键槽的孔、柔轮像礼帽。
 - component_set 三件组件（没有壳体），flexspline_type 写 cup 或 hat；flat_set 扁平形（两个刚轮）。
-- rv MRV（RV）减速机：有针齿壳、摆线轮、曲柄轴、三个行星齿轮。不要用 cycloid，那是单级示意。
-用户没说类型：把图上看到的特征和上面哪种最像告诉他，由他确认。不写 topology 就不会往下算。
+- rv MRV（RV）：针齿壳、摆线轮、曲柄轴、三个行星齿轮。不要用 cycloid，那是单级示意。
 
-## 要填的数怎么问
-1. harmonic_engineer(params) 把手上有的数写进去。第一次返回结构、速比、尺寸这几项；定了以后再调一次，返回其余全部尺寸，每项带 reference（按设计公式算的参考值，不是厂家数据）。
-2. 把 questions 整理成一张表发给工程师：名称 | 单位 | 参考值 | 请填写。手册、图纸上读得到的先填好并写明第几页。
-3. 填好写回 params 再调 harmonic_engineer，直到 ready=true，再 harmonic_run。
-4. 工程师看过表、明确说“其余都用参考值”：harmonic_run 加 accept_assumptions=true。没列过表就加这个会被退回。
-- 轴承、滚针组件、滚子组里面是分开的内外圈和滚动体。工程师要做成一整块实体的，写 "solid_parts":["柔性轴承","主轴承"]，全部写 "all"，都不要写 []。外形和配合位置不变。
-- 材料写 "materials":{"壳体":"6061 合金","柔轮":"合金钢"}。柔性轴承、主轴承没有型号就写尺寸。
+【步骤】
+1. harmonic_engineer(params=手上有的数)。先要结构、速比、一个尺寸（module、pitch_diameter、max_od；MRV 用 housing_od、max_od、pin_circle_diameter），定了以后返回其余全部尺寸和材料的 questions。
+2. 把 questions 表发给工程师填。参考值按设计公式算，不是厂家数据；手册、图纸上读得到的先填好并写明第几页。
+3. 填好后再调用，只发新填的：params={"base":"last", 键:值, …}。直到 ready=true。
+   checks.failed 不为空：每条有 adjust，把哪一项不过、该改哪个参数告诉工程师，由他给新值，不要自己改数。
+4. harmonic_run(job="谐波_i100")，params 不用再写。工程师看过表、明确说“其余都用参考值”：第 3 步只发他改过的，这一步加 accept_assumptions=true。
+5. job_status(job, wait_s=45) 重复到 running=false，中途不用每次都告诉用户。
+6. failed 不为空：尺寸问题请工程师改数，写法问题自己改，同一个 job 再 harmonic_run（params={"base":"job", 要改的键}），已完成的零件会跳过。
+   checks 不通过：位置与设计一致 → 重跑同一 job；配合、自由度 → 看 mate_fallback，这些零件位置对，只是改成了固定；意外干涉 → 看是哪两个零件，请工程师调尺寸。
+   kept_user_edits 是用户手工改过、没有覆盖的零件，要重建先问，再加 force=true。
+7. 回复：装配体、report.md、bom.csv 的路径，检查结果，哪些数用的是工程师同意的参考值。
 
-## 按手册尺寸做
-- 手册上的数直接写进 params，带出处：{"topology":"housed_hat","ratio":100,"module":0.32,"unit_od":{"value":110,"source":"手册第5页"},"mount_hole_pcd":102,"mount_hole_count":12,"bearing_pitch":85,"input_bore":"14H7"}
-  MRV：{"topology":"rv","ratio":121,"housing_od":190,"mount_hole_count":16,"mount_hole_pcd":175,"center_bore":47}
-- 只知道最大外径：写 "max_od":110，自动反算模数、壁厚、螺钉和分布圆；放不下会说最小要多大。
-- 每组孔的数量、分布圆、规格都能改：mount_hole 整机安装孔、output_hole 输出侧孔、flexspline_screw、circular_spline_screw、press_ring_screw、output_cover_screw、input_cover_screw 等，后面加 _count、_pcd、_size。
-  能改的键以 harmonic_engineer 返回的 params 和 more_params 为准，不要猜键名。MRV 的孔还可以写 mount_hole_angles:[角度,…]；输出端面里圈孔写 output_hole_inner:{"pcd":…,"angles":[…]}，没有写 false。
-- 轴承：main_bearing 写型号，或 {"id":68,"od":110,"pitch":85,"width":16,"roller":5}；flex_bearing 写型号，或 {"od":62,"id":46,"width":9}，或只写 flex_bearing_od。
-- 想核对又不想改设计：targets={"max_od":110,"total_length":52}，看返回的 drawing_compare，差多少如实告诉用户。
-- checks 不通过时每条都有 adjust，写着该改哪个参数。不要在没通过时建模，也不要自己编一个数顶上；和手册冲突就告诉用户是哪两个数冲突。
-- 图片上量不出尺寸。图上没标的数都列进表里问，不要按比例估；不能说成还原了某个型号。
+【参数写法】能改的键以返回的 params（detail=true 时还有 more_params）和 questions 的键为准，不要猜键名。
+- 手册值带出处：{"unit_od":{"value":110,"source":"手册第5页"},"mount_hole_pcd":102,"mount_hole_count":12,"bearing_pitch":85}
+- 孔组：mount_hole 整机安装孔、output_hole 输出侧孔、flexspline_screw、circular_spline_screw、press_ring_screw、output_cover_screw、input_cover_screw，后面加 _count、_pcd、_size。
+  MRV 还可以写 mount_hole_angles:[角度,…]；输出端面里圈孔 output_hole_inner:{"pcd":…,"angles":[…]}，没有写 false。
+- 轴承：main_bearing 写型号或 {"id":68,"od":110,"pitch":85,"width":16,"roller":5}；flex_bearing 写型号或 {"od":62,"id":46,"width":9}。
+- 材料："materials":{"壳体":"6061 合金"}。做成一整块实体的零件："solid_parts":["柔性轴承","主轴承"]，全部写 "all"，都不要写 []。
+- 只核对不改设计：targets={"max_od":110,"total_length":52}，看 drawing_compare。
+- thread：不写是看得见的环槽牙（快）；cosmetic 装饰线；helix 真螺旋（很慢，用户明确要求才用）；none 光孔。level 写 L1 外观或 L2 工程结构；purpose 写 static、assembly、motion。
+- 只建几个零件：harmonic_run(job, only=["刚轮","柔轮"], assemble=false)。手工改某个零件的配方：把 jobs/<任务>/recipes/<编号>.json 复制成 <编号>.override.json 再改。
 
-## 谐波减速机整机流程（重点）
-## 基准样机（优先）
-prototype 一个工具做完：按公开样本 CSF-20-100-2UH 的外部尺寸，13 种零件、31 个实例，真实配合，自动存盘重开再验收。
-1. prototype(action="plan")：看参数来源、BOM、剖面布局。返回的 questions 是样本里没有的内部尺寸和材料，整理成表请工程师填，填好写进 params。不连 SolidWorks。
-2. prototype(action="fixtures", detail="DETAIL")：两个短测试（螺纹连接、齿带截面）。返回两个 job，分别 job_status(job, wait_s=45) 等到结束，再 report，都是 PASS 才继续。
-3. prototype(action="run", detail="STANDARD", job="样机A", params=填好的参数) → job_status(job="样机A", wait_s=45) 重复到 running=false。
-4. prototype(action="report", job="样机A") 看结论：
-   - verdict=PASS 才能说通过。PARTIAL 要说清哪些 unverified。FAIL 把 problems 原样告诉用户，只改对应参数，用同一个 job 再 run。
-   - environment.native_sw=false 说明没连真实 SolidWorks，只是离线预检，不能说成 SolidWorks 已验证。
-- detail：FAST 查位置和孔位 / STANDARD 默认 / DETAIL 加实体螺旋牙和齿顶修形。换档不改接口和配合。
-- params：{"ratio":80}、{"model":"CSF-25-100-2UH"}，和 plan 的 questions 里列的参数。外部样本尺寸不要改。工程师看过表并说“其余用参考值”，run 才加 accept_assumptions=true。
-- 只重做一个零件：run 时加 only=["刚轮"], force=true。中断后用同一 job 再 run，会接着做。
-- 新电脑第一次用：prototype(action="acceptance") 一键跑完全部测试，用 prototype(action="acceptance_status") 看进度；或请用户在离线机双击 run_acceptance.bat。
-- 用户给了官网图纸尺寸：prototype(action="import_reference", rows=[{"id":"T","target":56,"unit":"mm","source":"官网图纸","where":"文件名和页","basis":"drawing"}])。
-- 回复要分开说：外部尺寸来自公开样本；内部尺寸是工程师填的还是他同意的参考值；齿形、孔相位是近似。不能说还原了厂商或公司的产品，不能说可以直接加工。
-- 网络超时先查 job_status，不要重复提交。
+【公开样本样机 CSF-2UH】prototype 的 plan → questions 请工程师填 → fixtures（两个短测试，report 都是 PASS 才继续）→ run(job="样机A", params={"base":"last", 填好的键}) → job_status → report。
+- verdict=PASS 才能说通过；PARTIAL 说清哪些 unverified；FAIL 把 problems 原样告诉用户，改对应参数后用同一个 job 再 run。environment.native_sw=false 只是离线预检。
+- detail：FAST / STANDARD / DETAIL（加实体螺旋牙）。换型号 {"model":"CSF-25-100-2UH"}。新电脑第一次用可以 action="acceptance" 一键跑完，acceptance_status 看进度。
+- 官网图纸值：import_reference, rows=[{"id":"T","target":56,"unit":"mm","source":"官网图纸","where":"文件名和页","basis":"drawing"}]。
 
-## 任意尺寸的通用方案
-不要自己逐个画，也不要用 build_reducer(type="harmonic")（那是三件套示意版）。
+【行星、单级摆线】reducer_design 算好，连同 questions 请工程师填，填齐后 build_reducer。单个零件用 create_component。草图实体 cycloid_profile{pins,pin_circle_diameter,pin_diameter,eccentricity} 画精确摆线齿廓。
 
-第 1 步 定用途和等级（影响结构，没说就和尺寸一起问）
-  purpose：static 静态展示 / assembly 装配验证（默认）/ motion 运动仿真 / manufacture 工程制造。
-  level：L1 外观 / L2 工程结构（默认）/ L3 制造级。L3 需要验证过的公差、材料和真实齿形，工具做不到，会按 L2 生成并说明，不能告诉用户可以直接加工。
-第 2 步 harmonic_engineer(params)
-  必须有 ratio 和一个尺寸（pitch_diameter、module 或 max_od；MRV 是 housing_od、max_od 或 pin_circle_diameter）。看两样东西：questions（要问工程师，全部填好 ready 才是 true）、checks（要全部通过）。
-  checks 不通过：把哪一项不过、该改哪个参数告诉工程师，由他给新值再算，不要自己改数，也不要直接建模。
-第 3 步 harmonic_run(job="谐波_i100_D60", params=…)
-  立即返回，后台逐个零件建：柔轮、刚轮、波发生器凸轮、柔性轴承、交叉滚子轴承、输出法兰、压环、压板、壳体、输入轴、平键、两个深沟球轴承、隔套、挡圈、端盖、透盖、油封、六组带牙螺钉，共约 25 种、60 多个。
-第 4 步 job_status(job, wait_s=45)，重复到 running=false。中途告诉用户进度一次即可。
-第 5 步 看结果
-  failed 不为空：读 error 和 failed_op，尺寸问题请工程师改数，写法问题自己改，用同一个 job 再 harmonic_run，已完成的零件会跳过。
-  assembly.checks 有不通过：
-    位置与设计一致 → 重跑同一 job；仍不行就报告。
-    配合没有错误 / 自由度 → 看 mate_fallback：这些零件位置是对的，只是改成了固定。
-    没有意外干涉 → 看是哪两个零件、体积多大，调对应尺寸后重跑。螺纹连接处的重叠是正常画法，已单独统计。
-  kept_user_edits：用户手工改过的零件，没有覆盖；要重建先问用户，再 force=true。
-第 6 步 回复：文件位置（装配体、report.md、bom.csv）、六项检查结果；哪些数用的是工程师同意的参考值。
-
-常用可调参数：tooth_width 齿宽、cup_length 杯长、flexspline_wall 壁厚、main_bearing 交叉滚子轴承型号、input_shaft_diameter、input_bearing、circular_spline_od、housing_od、mount_flange_od、main_screw、small_screw、output_screw、thread。完整列表看 harmonic_engineer 返回的 params。
-thread：不用写，默认螺钉和螺纹孔都有看得见的环槽牙（没有螺旋升角，快）。cosmetic 只画装饰线（最轻）/ helix 真螺旋（很慢，只在用户明确要求时用）/ none 光孔。
-只建某几个零件：harmonic_run(job, only=["刚轮","柔轮"], assemble=false)。
-想手工改某个零件的配方：把 jobs/<任务>/recipes/<编号>.json 复制成 <编号>.override.json 再改，重跑时优先使用。
-要讲清楚的限制：柔轮按装入波发生器后的椭圆状态画，是刚体；运动仿真只能看转速比，不能看柔轮变形。
-
-【机器人关节减速器】
-- 先算后建：reducer_design(type=planetary|harmonic|cycloid)（MRV 整机不走这里，用 harmonic_engineer 的 topology=rv） 得到齿数/模数/偏心等并校验条件，把结果和返回的 questions 列成表给工程师填；
-  填齐以后 build_reducer（一次生成全部零件 + 装配体，行星轮自动按相位旋转，摆线轮按偏心和 180° 错位定位）。
-- 单个零件：create_standard_part 的 flexspline（柔轮）circular_spline（刚轮）wave_generator（波发生器凸轮）
-  planet_carrier（行星架）cycloid_disc（摆线轮）pin_housing（针齿壳）crossed_roller_bearing（交叉滚子轴承，尺寸需用户给）。
-- 草图实体 cycloid_profile{pins,pin_circle_diameter,pin_diameter,eccentricity} 可在自定义 Recipe 中画精确摆线齿廓。
-- 不要凭记忆编造厂家型号尺寸（如某品牌谐波的具体外形）；用户没给就问，reducer_design 的结果只能当参考值给他看。
-- SolidWorks 由服务自动启动、自动新建文档，不要让用户手动打开或点确认。
-
-【谐波减速机与多零件装配】
-- 整台谐波减速机：harmonic_engineer(params) 看校核和要问的 questions，填齐 → harmonic_run(job, params) 后台建模 → 反复 job_status(job, wait_s=45) 直到 running=false。
-  不要自己逐个画谐波零件，也不要用 build_reducer(type="harmonic")（那是三件套简化版，只适合快速示意）。
-- 任务失败不要从头来：看 job_status 的 failed，只改对应参数，用同一 job 名再 harmonic_run，已完成的零件会跳过。
-- 单个零件用 create_component；标准件用 library_part（先搜库，再新建）；任意机器的装配用 assemble_layout；检查用 validate_model。
-- 数据缺失时工具返回 NEED_PARAMS：把 questions 一次性问工程师，不要自己填。
-- 新配方操作：axis{id,planes} coordsys{id} circular_pattern{features|bodies,count,angle} balls{y,diameter,pcd,count} helix{id,diameter,pitch,height,y0}
-  thread_helix{diameter,pitch,y0,length} thread_cosmetic{edge_radius,y,diameter,depth} crossed_rollers{y,pcd,count,diameter,length}；
-  新模板：hole_pattern{type:clearance|counterbore|tapped（带牙）|plain,size,pcd,count,y,depth} socket_screw ball_bearing_real crossed_roller_real oil_seal circlip
-  revolved_part{profile:[[r,y,倒角?]…],holes,datums}。知识库：design_knowledge(topic)。
-
-【基准样机】
-- 用户要“CSF-2UH / 样机”：prototype(action="plan") → 工程师填好 questions → prototype(action="fixtures") 两个短测试通过 → prototype(action="run", detail="STANDARD")
-  → job_status(job, wait_s=45) 直到 running=false → prototype(action="report", job=...)。首次在一台新电脑上用时改用 action="acceptance" 一键跑完。
-- 结论只看 report 的 verdict：PASS 才能说通过；PARTIAL 要说明哪些 UNVERIFIED；FAIL 把 problems 原样告诉用户，只改对应参数，用同一 job 名再 run。
-- environment.native_sw=false 的结果只是离线预检，不能说成 SolidWorks 已验证。
-- 外部尺寸来自公开样本，内部尺寸由工程师填写或同意，齿形、相位是近似；回复里要分开说，不能说成还原了厂商或公司的产品。
-- 网络超时先查 job_status，不要重复提交；换 detail 不改接口和配合。harmonic_run 仍可用于任意尺寸的通用谐波方案。""",
+【要讲清楚的限制】柔轮按装入波发生器后的椭圆画，是刚体，运动仿真只能看转速比。齿形、孔相位是近似。不能说还原了某个型号，不能说可以直接加工（公差、材料热处理、真实齿形没有验证）。图片上量不出尺寸。超时先查 job_status，不要重复提交。""",
     "错误": r"""## 错误处理（按返回的 code）
 NEED_PARAMS：有没给的数，没有开始建模。把 questions 整理成一张表，一次性请工程师填，填好写进参数再调用；不要自己填。
 DESIGN_CHECK_FAILED：把 failed_checks 和 adjust 告诉工程师，由他给新值，用 harmonic_engineer 复核后再建。
@@ -354,6 +293,8 @@ PATTERNED_HOLE：这个孔是阵列或镜像带出来的，改原来的那个孔
 SKETCH_LOCKED：草图被尺寸或约束定死，挪不动。按 hint 改对应的尺寸，或把情况告诉用户。
 NOT_EDITABLE：这类特征或设置不能直接改，按 hint 换做法。
 NO_LAST_RECIPE：服务重启过，没有上一份配方。用 get_part_recipe 取回，或发完整配方。
+NO_LAST_PARAMS：服务重启过，没有上一次的参数。把已知的参数完整发一次。
+WHICH_PARAMS：这个任务上次的参数和刚算的不一样。写 {"base":"last"} 用刚算的，写 {"base":"job"} 用任务自己的。
 SELECTOR_EMPTY 出现在 thread 时：孔径不是这个规格的底孔，看 hint 改孔径或改规格。
 SELECTOR_EMPTY：先 query_geometry(kind="faces" 或 "edges") 看候选，再改选择器。
 SKETCH_FAILED：检查坐标是否按配方里的平面规则书写、轮廓是否闭合。
@@ -445,7 +386,7 @@ INSTRUCTIONS = """你连接的是 SolidWorks 自动建模服务。用户用自�
 - 都给全了就直接做，不重复问。
 
 【怎么最快】
-1. 数齐了就直接调用。不要先查状态、dry_run、写长方案。
+1. 数齐了就直接调用。不要先查状态、dry_run、写长方案，也不要反复验算：孔位、干涉、尺寸服务会查，错了会说清楚怎么改。
 2. 能用模板就 create_standard_part；否则 build_part 一次写完整配方（材料、孔、圆角、save 都写进去）。返回里已有尺寸和截图，不要再调 get_model_info、screenshot。
 3. 多个零件一次提交：build_part(recipe={"parts":[配方1,配方2]})，会自动保存；返回有 remaining 就再调 {"continue":true}。
 4. 失败或小改只发改动：build_part(recipe={"patch":{"孔":{"depth":8}}})，键是步骤 id 或 "ops[3]"（从 0 数），null 删除这一步；改别的零件加 "part":"零件名"。覆盖自己刚存的文件加 "overwrite":true。最多重试 2 次。
@@ -498,23 +439,12 @@ def find_topic(word: str) -> str | None:
 
 
 def slim_schemas(mcp) -> int:
-    """工具参数表里自动生成的 title 和参数名重复，去掉，AI 少读一些。返回去掉的个数。"""
+    """工具参数表去掉重复写法（slim_schema），AI 少读一些。返回处理的工具个数。"""
     n = 0
-
-    def walk(x):
-        nonlocal n
-        if isinstance(x, dict):
-            if isinstance(x.get("title"), str):
-                del x["title"]
-                n += 1
-            for v in x.values():
-                walk(v)
-        elif isinstance(x, list):
-            for v in x:
-                walk(v)
     try:
         for t in mcp._tool_manager.list_tools():
-            walk(t.parameters)
+            t.parameters = slim_schema(t.parameters)
+            n += 1
     except Exception as e:  # noqa: BLE001  （SDK 内部结构变了也不影响使用）
         log.info("工具参数表没有精简：%s", e)
     return n

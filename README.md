@@ -130,7 +130,7 @@ python sw_mcp_server.py --host 0.0.0.0 --port 8000 --token 你的口令
 |---|---|
 | 内置自测 `--selftest`（不启动 SolidWorks） | 全部通过 |
 | MRV 整机在 OpenCascade 里重建 | 14 种零件全部建成；写明了预期尺寸或实体数的，结果都相符 |
-| 真实 SolidWorks | V3.15 还没有逐项验证。请先运行 `run_verify.bat`（51 项），重要零件由人复核 |
+| 真实 SolidWorks | V3.16 还没有逐项验证。请先运行 `run_verify.bat`（51 项），重要零件由人复核 |
 
 减速机的参考尺寸按比例计算，不是厂家数据，也不能证明承载能力和寿命。
 

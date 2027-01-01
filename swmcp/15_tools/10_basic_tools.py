@@ -43,6 +43,7 @@ async def server_status(detail: bool = False, verify: str | None = None, only: l
             base["open_dialogs"] = sw_dialogs()
         except Exception as e:  # noqa: BLE001
             base["open_dialogs_error"] = err_text(e)[:160]
+    base["time_split"] = time_split()                         # [V3.16] 问“为什么慢”时直接看
     if onsite_running():
         base["onsite_verify"] = onsite_progress()
     if detail:
@@ -220,14 +221,13 @@ async def create_standard_part(kind: str, params: dict | str | None = None, mate
 
 
 async def get_recipe_reference(topic: str | None = None) -> str:
-    """查少用的写法，一次查一个专题：打孔、螺纹、草图、特征（扫描、放样、阵列、螺旋、终止方式）、外观、标准件、工程图、装配、检查、钣金、减速机、错误、改模型。
+    """查少用的写法，一次查一个专题：打孔、螺纹、草图、特征（扫描、放样、阵列、螺旋、终止方式）、外观、标准件、工程图、装配、检查、钣金、减速机、错误、改模型；写工具名就返回这个工具的完整说明。
     不写 topic 返回配方基本语法和示例；topic="全部" 返回所有内容。常用写法服务说明里已经有，写普通零件前不用查。"""
     if not topic:
         return BASIC_REFERENCE + "\n\n其他写法按专题查：" + "、".join(GUIDE_TOPICS)
     if str(topic).strip() in ("全部", "all"):
         return FULL_INSTRUCTIONS + "\n\n" + FULL_REFERENCE
-    t = find_topic(topic)
-    return GUIDE_TOPICS[t] if t else f"没有专题 {topic!r}，可以查：" + "、".join(GUIDE_TOPICS)
+    return topic_text(topic) or f"没有专题 {topic!r}，可以查：" + "、".join(GUIDE_TOPICS)
 
 
 async def get_model_info() -> dict:

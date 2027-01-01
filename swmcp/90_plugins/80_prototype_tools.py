@@ -585,10 +585,13 @@ async def prototype(action: str = "plan", detail: str = "STANDARD", params: dict
     acceptance 一键跑夹具、整机、再次生成、局部修改、中断恢复、DETAIL、反例并打包结果；acceptance_status 查进度；reference 看样本对照表；
     import_reference 用 rows 导入官网图纸值 [{id,target,unit,source,where,basis:"drawing"}]；report 读某个任务的验收结论。
     detail：FAST 定位用 / STANDARD 默认 / DETAIL 加实体螺旋牙和齿顶倒角。params 例：{"ratio":80} 或 {"model":"CSF-25-100-2UH"}，也可覆盖 plan 里列出的任何假设参数。
+    plan 之后不用重发全部参数：params={"base":"last", 新填的键…}。
     样本里没有的内部尺寸不会自己定：run 会返回 NEED_PARAMS 和 questions（带参考值），一次发给工程师逐项填。accept_assumptions=true 只在工程师看过清单、明确说“其余都用参考值”时用。
     only 只重做指定零件（名称或编号）；同一 job 名再次 run 会跳过没变的零件，中断后从断点继续。"""
     try:
-        prm = dict(parse_json_arg(params, "params") or {})
+        prm = with_base(dict(parse_json_arg(params, "params") or {}), "proto")
+        if params is not None:
+            LAST_DESIGN["proto"] = copy.deepcopy(prm)
         model = str(prm.get("model", "CSF-20-100-2UH")).upper()
         if action == "reference":
             r = load_reference(model)
